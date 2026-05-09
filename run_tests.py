@@ -25,6 +25,7 @@ logging.basicConfig(
 )
 
 from reporter import Reporter
+from qwen_client import QwenClient
 from tests.test_login import LoginTest
 from tests.test_inventory import InventoryTest
 from tests.test_cart import CartTest
@@ -42,27 +43,28 @@ BANNER = """
 def main():
     print(BANNER)
     reporter = Reporter()
+    qwen = QwenClient()
 
     try:
         print("-" * 62)
         print("  [1/4]  Login Tests  (TC01-TC03, TC08-TC11)")
         print("-" * 62)
-        LoginTest().run_all(reporter)
+        LoginTest().run_all(reporter, qwen)
 
         print("\n" + "-" * 62)
         print("  [2/4]  Inventory Tests  (TC12-TC17)")
         print("-" * 62)
-        InventoryTest().run_all(reporter)
+        InventoryTest().run_all(reporter, qwen)
 
         print("\n" + "-" * 62)
         print("  [3/4]  Cart Tests  (TC04-TC07, TC18-TC21)")
         print("-" * 62)
-        CartTest().run_all(reporter)
+        CartTest().run_all(reporter, qwen)
 
         print("\n" + "-" * 62)
         print("  [4/4]  Checkout Tests  (TC22-TC27)")
         print("-" * 62)
-        CheckoutTest().run_all(reporter)
+        CheckoutTest().run_all(reporter, qwen)
     finally:
         reporter.generate()
 

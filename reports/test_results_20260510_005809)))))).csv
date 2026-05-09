@@ -1,0 +1,31 @@
+test_name,status,duration_s,error,timestamp
+TC01_Valid_Login_With_Broken_Locators,PASSED,39.84,,2026-05-10T00:58:50.069621
+TC02_Invalid_Credentials_Error_Message,PASSED,32.2,,2026-05-10T00:59:22.265941
+TC03_Empty_Fields_Validation_Error,PASSED,11.27,,2026-05-10T00:59:33.534039
+TC08_Locked_Out_User_Error,FAILED,32.21,"Expected locked-out message, got: Epic sadface: Username is required",2026-05-10T01:00:05.748891
+TC09_Login_Page_Title,PASSED,0.06,,2026-05-10T01:00:05.811602
+TC10_Login_Page_URL,PASSED,0.04,,2026-05-10T01:00:05.852505
+TC11_Login_Fields_Visible_On_Load,PASSED,0.07,,2026-05-10T01:00:05.924647
+TC12_Inventory_Page_Shows_Six_Products,PASSED,1.37,,2026-05-10T01:00:08.049290
+TC13_Sort_Products_Name_A_To_Z,PASSED,11.86,,2026-05-10T01:00:20.523993
+TC14_Sort_Products_Name_Z_To_A,PASSED,11.71,,2026-05-10T01:00:32.842499
+TC15_Sort_Products_Price_Low_To_High,PASSED,11.86,,2026-05-10T01:00:45.324651
+TC16_Sort_Products_Price_High_To_Low,PASSED,12.04,,2026-05-10T01:00:57.969514
+TC17_Product_Detail_Page_Navigation,PASSED,1.88,,2026-05-10T01:01:00.483021
+TC04_Add_To_Cart_With_Broken_Locator,PASSED,11.83,,2026-05-10T01:01:12.940359
+TC05_Navigate_Cart_With_Broken_Locator,FAILED,12.24,Self-healing failed for element 'cart_link',2026-05-10T01:01:25.789972
+TC06_Remove_Item_From_Cart,PASSED,1.79,,2026-05-10T01:01:28.184140
+TC07_Cart_Badge_Count_Multiple_Items,PASSED,1.79,,2026-05-10T01:01:30.583491
+TC18_Cart_Persists_After_Refresh,PASSED,2.07,,2026-05-10T01:01:33.217891
+TC19_Continue_Shopping_Returns_To_Inventory,PASSED,2.09,,2026-05-10T01:01:35.920789
+TC20_Checkout_Button_Broken_Locator,FAILED,20.26,"Message: 
+",2026-05-10T01:01:56.789213
+TC21_Empty_Cart_No_Badge,PASSED,1.13,,2026-05-10T01:01:58.600243
+TC22_Checkout_Info_Form_Broken_Locators,FAILED,51.87,"Message: 
+",2026-05-10T01:02:51.100702
+TC23_Checkout_Missing_First_Name_Error,PASSED,1.75,,2026-05-10T01:02:53.429235
+TC24_Checkout_Missing_Last_Name_Error,PASSED,2.21,,2026-05-10T01:02:56.247207
+TC25_Checkout_Missing_Zip_Error,PASSED,1.62,,2026-05-10T01:02:58.497896
+TC26_Checkout_Overview_Correct_Item,PASSED,1.63,,2026-05-10T01:03:00.761914
+TC27_Complete_Purchase_Confirmation,FAILED,20.04,"Message: 
+",2026-05-10T01:03:21.405901

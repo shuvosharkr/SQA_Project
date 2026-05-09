@@ -1,0 +1,23 @@
+element,failed_locator,healed_locator,status,heal_time_s
+username_field,id='username',id='user-name',HEALED,5.16
+password_field,id='passwd',id='password',HEALED,0.12
+login_button,id='login-btn',id='login-button',HEALED,0.12
+username_field,id='username',id='user-name',HEALED,0.12
+password_field,id='passwd',id='password',HEALED,0.12
+login_button,id='login-btn',id='login-button',HEALED,0.19
+login_button,id='login-btn',id='login-button',HEALED,0.12
+username_field,id='username',id='user-name',HEALED,0.12
+password_field,id='passwd',id='password',HEALED,0.12
+login_button,id='login-btn',id='login-button',HEALED,0.12
+sort_dropdown,id='sort_select',css selector='.product_sort_container',HEALED,0.21
+sort_dropdown,id='sort_select',css selector='.product_sort_container',HEALED,0.2
+sort_dropdown,id='sort_select',css selector='.product_sort_container',HEALED,0.19
+sort_dropdown,id='sort_select',css selector='.product_sort_container',HEALED,0.19
+add_to_cart_backpack,css selector='.add-to-cart-btn',id='add-to-cart-sauce-labs-backpack',HEALED,0.19
+cart_link,css selector='.cart-icon',link text='LinkedIn',REJECTED_SEMANTIC,0.2
+checkout_button,id='checkout-btn',id='checkout',HEALED,0.17
+checkout_first_name,id='first_name',id='first-name',HEALED,0.17
+checkout_last_name,id='last_name',id='last-name',HEALED,0.17
+checkout_zip,id='zip_code',id='postal-code',HEALED,0.18
+checkout_continue,id='continue_btn',id='continue',HEALED,0.18
+checkout_finish,id='finish_btn',id='finish',HEALED,0.18

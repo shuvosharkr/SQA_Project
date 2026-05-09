@@ -1,0 +1,359 @@
+{
+  "generated_at": "2026-05-10T04:09:34.281818",
+  "summary": {
+    "total_tests": 27,
+    "passed": 27,
+    "failed": 0,
+    "healing_attempts": 22,
+    "healed": 22,
+    "heal_failed": 0,
+    "heal_success_rate": "100.0%"
+  },
+  "test_results": [
+    {
+      "test_name": "TC01_Valid_Login_With_Broken_Locators",
+      "status": "PASSED",
+      "duration_s": 37.57,
+      "error": "",
+      "timestamp": "2026-05-10T04:05:20.146782"
+    },
+    {
+      "test_name": "TC02_Invalid_Credentials_Error_Message",
+      "status": "PASSED",
+      "duration_s": 32.24,
+      "error": "",
+      "timestamp": "2026-05-10T04:05:52.390328"
+    },
+    {
+      "test_name": "TC03_Empty_Fields_Validation_Error",
+      "status": "PASSED",
+      "duration_s": 11.25,
+      "error": "",
+      "timestamp": "2026-05-10T04:06:03.644072"
+    },
+    {
+      "test_name": "TC08_Locked_Out_User_Error",
+      "status": "PASSED",
+      "duration_s": 32.01,
+      "error": "",
+      "timestamp": "2026-05-10T04:06:35.650070"
+    },
+    {
+      "test_name": "TC09_Login_Page_Title",
+      "status": "PASSED",
+      "duration_s": 0.06,
+      "error": "",
+      "timestamp": "2026-05-10T04:06:35.706446"
+    },
+    {
+      "test_name": "TC10_Login_Page_URL",
+      "status": "PASSED",
+      "duration_s": 0.03,
+      "error": "",
+      "timestamp": "2026-05-10T04:06:35.738724"
+    },
+    {
+      "test_name": "TC11_Login_Fields_Visible_On_Load",
+      "status": "PASSED",
+      "duration_s": 0.04,
+      "error": "",
+      "timestamp": "2026-05-10T04:06:35.780453"
+    },
+    {
+      "test_name": "TC12_Inventory_Page_Shows_Six_Products",
+      "status": "PASSED",
+      "duration_s": 1.33,
+      "error": "",
+      "timestamp": "2026-05-10T04:06:37.746070"
+    },
+    {
+      "test_name": "TC13_Sort_Products_Name_A_To_Z",
+      "status": "PASSED",
+      "duration_s": 11.63,
+      "error": "",
+      "timestamp": "2026-05-10T04:06:50.066398"
+    },
+    {
+      "test_name": "TC14_Sort_Products_Name_Z_To_A",
+      "status": "PASSED",
+      "duration_s": 11.89,
+      "error": "",
+      "timestamp": "2026-05-10T04:07:02.626130"
+    },
+    {
+      "test_name": "TC15_Sort_Products_Price_Low_To_High",
+      "status": "PASSED",
+      "duration_s": 18.03,
+      "error": "",
+      "timestamp": "2026-05-10T04:07:21.251760"
+    },
+    {
+      "test_name": "TC16_Sort_Products_Price_High_To_Low",
+      "status": "PASSED",
+      "duration_s": 11.63,
+      "error": "",
+      "timestamp": "2026-05-10T04:07:33.505717"
+    },
+    {
+      "test_name": "TC17_Product_Detail_Page_Navigation",
+      "status": "PASSED",
+      "duration_s": 2.04,
+      "error": "",
+      "timestamp": "2026-05-10T04:07:36.203403"
+    },
+    {
+      "test_name": "TC04_Add_To_Cart_With_Broken_Locator",
+      "status": "PASSED",
+      "duration_s": 11.91,
+      "error": "",
+      "timestamp": "2026-05-10T04:07:48.695003"
+    },
+    {
+      "test_name": "TC05_Navigate_Cart_With_Broken_Locator",
+      "status": "PASSED",
+      "duration_s": 11.9,
+      "error": "",
+      "timestamp": "2026-05-10T04:08:01.220431"
+    },
+    {
+      "test_name": "TC06_Remove_Item_From_Cart",
+      "status": "PASSED",
+      "duration_s": 1.81,
+      "error": "",
+      "timestamp": "2026-05-10T04:08:03.662606"
+    },
+    {
+      "test_name": "TC07_Cart_Badge_Count_Multiple_Items",
+      "status": "PASSED",
+      "duration_s": 2.61,
+      "error": "",
+      "timestamp": "2026-05-10T04:08:06.942927"
+    },
+    {
+      "test_name": "TC18_Cart_Persists_After_Refresh",
+      "status": "PASSED",
+      "duration_s": 1.62,
+      "error": "",
+      "timestamp": "2026-05-10T04:08:09.191680"
+    },
+    {
+      "test_name": "TC19_Continue_Shopping_Returns_To_Inventory",
+      "status": "PASSED",
+      "duration_s": 1.77,
+      "error": "",
+      "timestamp": "2026-05-10T04:08:11.582672"
+    },
+    {
+      "test_name": "TC20_Checkout_Button_Broken_Locator",
+      "status": "PASSED",
+      "duration_s": 12.61,
+      "error": "",
+      "timestamp": "2026-05-10T04:08:24.831381"
+    },
+    {
+      "test_name": "TC21_Empty_Cart_No_Badge",
+      "status": "PASSED",
+      "duration_s": 1.5,
+      "error": "",
+      "timestamp": "2026-05-10T04:08:26.994078"
+    },
+    {
+      "test_name": "TC22_Checkout_Info_Form_Broken_Locators",
+      "status": "PASSED",
+      "duration_s": 43.72,
+      "error": "",
+      "timestamp": "2026-05-10T04:09:11.319670"
+    },
+    {
+      "test_name": "TC23_Checkout_Missing_First_Name_Error",
+      "status": "PASSED",
+      "duration_s": 1.53,
+      "error": "",
+      "timestamp": "2026-05-10T04:09:13.471306"
+    },
+    {
+      "test_name": "TC24_Checkout_Missing_Last_Name_Error",
+      "status": "PASSED",
+      "duration_s": 2.02,
+      "error": "",
+      "timestamp": "2026-05-10T04:09:16.138121"
+    },
+    {
+      "test_name": "TC25_Checkout_Missing_Zip_Error",
+      "status": "PASSED",
+      "duration_s": 1.89,
+      "error": "",
+      "timestamp": "2026-05-10T04:09:18.625796"
+    },
+    {
+      "test_name": "TC26_Checkout_Overview_Correct_Item",
+      "status": "PASSED",
+      "duration_s": 2.39,
+      "error": "",
+      "timestamp": "2026-05-10T04:09:21.632698"
+    },
+    {
+      "test_name": "TC27_Complete_Purchase_Confirmation",
+      "status": "PASSED",
+      "duration_s": 11.96,
+      "error": "",
+      "timestamp": "2026-05-10T04:09:34.191762"
+    }
+  ],
+  "heal_events": [
+    {
+      "element": "username_field",
+      "failed_locator": "id='username'",
+      "healed_locator": "id='user-name'",
+      "status": "HEALED",
+      "heal_time_s": 5.0
+    },
+    {
+      "element": "password_field",
+      "failed_locator": "id='passwd'",
+      "healed_locator": "id='password'",
+      "status": "HEALED",
+      "heal_time_s": 0.12
+    },
+    {
+      "element": "login_button",
+      "failed_locator": "id='login-btn'",
+      "healed_locator": "id='login-button'",
+      "status": "HEALED",
+      "heal_time_s": 0.12
+    },
+    {
+      "element": "username_field",
+      "failed_locator": "id='username'",
+      "healed_locator": "id='user-name'",
+      "status": "HEALED",
+      "heal_time_s": 0.14
+    },
+    {
+      "element": "password_field",
+      "failed_locator": "id='passwd'",
+      "healed_locator": "id='password'",
+      "status": "HEALED",
+      "heal_time_s": 0.12
+    },
+    {
+      "element": "login_button",
+      "failed_locator": "id='login-btn'",
+      "healed_locator": "id='login-button'",
+      "status": "HEALED",
+      "heal_time_s": 0.21
+    },
+    {
+      "element": "login_button",
+      "failed_locator": "id='login-btn'",
+      "healed_locator": "id='login-button'",
+      "status": "HEALED",
+      "heal_time_s": 0.11
+    },
+    {
+      "element": "username_field",
+      "failed_locator": "id='username'",
+      "healed_locator": "id='user-name'",
+      "status": "HEALED",
+      "heal_time_s": 0.12
+    },
+    {
+      "element": "password_field",
+      "failed_locator": "id='passwd'",
+      "healed_locator": "id='password'",
+      "status": "HEALED",
+      "heal_time_s": 0.12
+    },
+    {
+      "element": "login_button",
+      "failed_locator": "id='login-btn'",
+      "healed_locator": "id='login-button'",
+      "status": "HEALED",
+      "heal_time_s": 0.12
+    },
+    {
+      "element": "sort_dropdown",
+      "failed_locator": "id='sort_select'",
+      "healed_locator": "css selector='.product_sort_container'",
+      "status": "HEALED",
+      "heal_time_s": 0.2
+    },
+    {
+      "element": "sort_dropdown",
+      "failed_locator": "id='sort_select'",
+      "healed_locator": "css selector='.product_sort_container'",
+      "status": "HEALED",
+      "heal_time_s": 0.2
+    },
+    {
+      "element": "sort_dropdown",
+      "failed_locator": "id='sort_select'",
+      "healed_locator": "css selector='.product_sort_container'",
+      "status": "HEALED",
+      "heal_time_s": 0.21
+    },
+    {
+      "element": "sort_dropdown",
+      "failed_locator": "id='sort_select'",
+      "healed_locator": "css selector='.product_sort_container'",
+      "status": "HEALED",
+      "heal_time_s": 0.19
+    },
+    {
+      "element": "add_to_cart_backpack",
+      "failed_locator": "css selector='.add-to-cart-btn'",
+      "healed_locator": "id='add-to-cart-sauce-labs-backpack'",
+      "status": "HEALED",
+      "heal_time_s": 0.19
+    },
+    {
+      "element": "cart_link",
+      "failed_locator": "css selector='.cart-icon'",
+      "healed_locator": "css selector='.shopping_cart_link'",
+      "status": "HEALED",
+      "heal_time_s": 0.23
+    },
+    {
+      "element": "checkout_button",
+      "failed_locator": "id='checkout-btn'",
+      "healed_locator": "id='checkout'",
+      "status": "HEALED",
+      "heal_time_s": 0.17
+    },
+    {
+      "element": "checkout_first_name",
+      "failed_locator": "id='first_name'",
+      "healed_locator": "id='first-name'",
+      "status": "HEALED",
+      "heal_time_s": 0.18
+    },
+    {
+      "element": "checkout_last_name",
+      "failed_locator": "id='last_name'",
+      "healed_locator": "id='last-name'",
+      "status": "HEALED",
+      "heal_time_s": 0.18
+    },
+    {
+      "element": "checkout_zip",
+      "failed_locator": "id='zip_code'",
+      "healed_locator": "id='postal-code'",
+      "status": "HEALED",
+      "heal_time_s": 0.17
+    },
+    {
+      "element": "checkout_continue",
+      "failed_locator": "id='continue_btn'",
+      "healed_locator": "id='continue'",
+      "status": "HEALED",
+      "heal_time_s": 0.18
+    },
+    {
+      "element": "checkout_finish",
+      "failed_locator": "id='finish_btn'",
+      "healed_locator": "id='finish'",
+      "status": "HEALED",
+      "heal_time_s": 0.19
+    }
+  ]
+}

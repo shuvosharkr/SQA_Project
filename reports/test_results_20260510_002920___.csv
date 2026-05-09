@@ -1,0 +1,28 @@
+test_name,status,duration_s,error,timestamp
+TC01_Valid_Login_With_Broken_Locators,FAILED,16.49,Self-healing failed for element 'username_field',2026-05-10T00:29:38.629047
+TC02_Invalid_Credentials_Error_Message,FAILED,10.35,Self-healing failed for element 'username_field',2026-05-10T00:29:48.980392
+TC03_Empty_Fields_Validation_Error,FAILED,10.35,Self-healing failed for element 'login_button',2026-05-10T00:29:59.330895
+TC08_Locked_Out_User_Error,FAILED,10.33,Self-healing failed for element 'username_field',2026-05-10T00:30:09.661632
+TC09_Login_Page_Title,PASSED,0.05,,2026-05-10T00:30:09.710443
+TC10_Login_Page_URL,PASSED,0.04,,2026-05-10T00:30:09.749745
+TC11_Login_Fields_Visible_On_Load,PASSED,0.07,,2026-05-10T00:30:09.820983
+TC12_Inventory_Page_Shows_Six_Products,PASSED,1.52,,2026-05-10T00:30:11.940271
+TC13_Sort_Products_Name_A_To_Z,FAILED,15.29,Self-healing failed for element 'sort_dropdown',2026-05-10T00:30:27.852336
+TC14_Sort_Products_Name_Z_To_A,FAILED,14.44,Self-healing failed for element 'sort_dropdown',2026-05-10T00:30:42.900586
+TC15_Sort_Products_Price_Low_To_High,FAILED,14.48,Self-healing failed for element 'sort_dropdown',2026-05-10T00:30:57.995747
+TC16_Sort_Products_Price_High_To_Low,FAILED,15.01,Self-healing failed for element 'sort_dropdown',2026-05-10T00:31:13.634980
+TC17_Product_Detail_Page_Navigation,PASSED,1.97,,2026-05-10T00:31:16.218568
+TC04_Add_To_Cart_With_Broken_Locator,FAILED,24.53,Self-healing failed for element 'add_to_cart_backpack',2026-05-10T00:31:41.340123
+TC05_Navigate_Cart_With_Broken_Locator,FAILED,17.14,Self-healing failed for element 'cart_link',2026-05-10T00:31:59.313067
+TC06_Remove_Item_From_Cart,PASSED,1.21,,2026-05-10T00:32:01.152733
+TC07_Cart_Badge_Count_Multiple_Items,PASSED,2.31,,2026-05-10T00:32:04.051793
+TC18_Cart_Persists_After_Refresh,PASSED,1.32,,2026-05-10T00:32:05.951044
+TC19_Continue_Shopping_Returns_To_Inventory,PASSED,2.31,,2026-05-10T00:32:08.864488
+TC20_Checkout_Button_Broken_Locator,PASSED,14.79,,2026-05-10T00:32:24.158529
+TC21_Empty_Cart_No_Badge,PASSED,1.41,,2026-05-10T00:32:26.070909
+TC22_Checkout_Info_Form_Broken_Locators,FAILED,15.08,Self-healing failed for element 'checkout_first_name',2026-05-10T00:32:41.753527
+TC23_Checkout_Missing_First_Name_Error,PASSED,1.26,,2026-05-10T00:32:43.630671
+TC24_Checkout_Missing_Last_Name_Error,PASSED,1.91,,2026-05-10T00:32:46.155940
+TC25_Checkout_Missing_Zip_Error,PASSED,1.3,,2026-05-10T00:32:48.065654
+TC26_Checkout_Overview_Correct_Item,PASSED,1.87,,2026-05-10T00:32:50.427889
+TC27_Complete_Purchase_Confirmation,PASSED,14.99,,2026-05-10T00:33:06.011428

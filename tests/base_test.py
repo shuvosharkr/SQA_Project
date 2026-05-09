@@ -19,7 +19,7 @@ class BaseTest:
     healer   = None
     reporter = None
 
-    def setup(self, reporter):
+    def setup(self, reporter, qwen=None):
         self.reporter = reporter
 
         opts = Options()
@@ -30,10 +30,11 @@ class BaseTest:
 
         self.driver = webdriver.Chrome(options=opts)
 
-        qwen = QwenClient(
-            api_key=OPENROUTER_API_KEY,
-            model=LLM_MODEL,
-        )
+        if qwen is None:
+            qwen = QwenClient(
+                api_key=OPENROUTER_API_KEY,
+                model=LLM_MODEL,
+            )
         self.healer = SelfHealer(self.driver, qwen)
 
     def teardown(self):
@@ -41,6 +42,19 @@ class BaseTest:
             self.reporter.record_heals(self.healer.heal_log)
         if self.driver:
             self.driver.quit()
+
+    def _js_set_value(self, element, value: str):
+        """Set input value via JS native setter so React controlled inputs register the change."""
+        self.driver.execute_script(
+            """
+            var setter = Object.getOwnPropertyDescriptor(
+                window.HTMLInputElement.prototype, 'value').set;
+            setter.call(arguments[0], arguments[1]);
+            arguments[0].dispatchEvent(new Event('input', {bubbles: true}));
+            arguments[0].dispatchEvent(new Event('change', {bubbles: true}));
+            """,
+            element, value
+        )
 
     def run_test(self, name: str, fn):
         start = time.time()
