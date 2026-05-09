@@ -23,8 +23,8 @@ logger = logging.getLogger(__name__)
 
 class LoginTest(BaseTest):
 
-    def run_all(self, reporter):
-        self.setup(reporter)
+    def run_all(self, reporter, qwen=None):
+        self.setup(reporter, qwen)
         try:
             self.run_test("TC01_Valid_Login_With_Broken_Locators",   self._tc01_valid_login)
             self.run_test("TC02_Invalid_Credentials_Error_Message",  self._tc02_invalid_login)
@@ -131,15 +131,13 @@ class LoginTest(BaseTest):
         """Locked-out user should see a specific error message."""
         self._go_to_login()
 
-        username_field = self._heal_and_get("username_field")
-        password_field = self._heal_and_get("password_field")
-        login_button   = self._heal_and_get("login_button")
+        username_el   = self._heal_and_get("username_field")
+        password_el   = self._heal_and_get("password_field")
+        login_btn     = self._heal_and_get("login_button")
 
-        username_field.clear()
-        username_field.send_keys("locked_out_user")
-        password_field.clear()
-        password_field.send_keys(VALID_PASSWORD)
-        self.driver.execute_script("arguments[0].click();", login_button)
+        self._js_set_value(username_el, "locked_out_user")
+        self._js_set_value(password_el, VALID_PASSWORD)
+        self.driver.execute_script("arguments[0].click();", login_btn)
 
         error = self._wait_for_error()
         assert "locked out" in error.text.lower(), (

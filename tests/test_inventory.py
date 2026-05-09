@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 class InventoryTest(BaseTest):
 
-    def run_all(self, reporter):
+    def run_all(self, reporter, qwen=None):
         tests = [
             ("TC12_Inventory_Page_Shows_Six_Products", self._tc12_six_products),
             ("TC13_Sort_Products_Name_A_To_Z",         self._tc13_sort_a_to_z),
@@ -31,7 +31,7 @@ class InventoryTest(BaseTest):
             ("TC17_Product_Detail_Page_Navigation",    self._tc17_product_detail),
         ]
         for name, fn in tests:
-            self.setup(reporter)
+            self.setup(reporter, qwen)
             try:
                 self.run_test(name, fn)
             finally:

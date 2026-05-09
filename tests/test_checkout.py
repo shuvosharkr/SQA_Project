@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 class CheckoutTest(BaseTest):
 
-    def run_all(self, reporter):
+    def run_all(self, reporter, qwen=None):
         tests = [
             ("TC22_Checkout_Info_Form_Broken_Locators",  self._tc22_checkout_info_healed),
             ("TC23_Checkout_Missing_First_Name_Error",   self._tc23_missing_first_name),
@@ -31,7 +31,7 @@ class CheckoutTest(BaseTest):
             ("TC27_Complete_Purchase_Confirmation",      self._tc27_complete_purchase),
         ]
         for name, fn in tests:
-            self.setup(reporter)
+            self.setup(reporter, qwen)
             try:
                 self.run_test(name, fn)
             finally:
@@ -89,11 +89,15 @@ class CheckoutTest(BaseTest):
         self._add_backpack_and_go_to_cart()
         self._go_to_checkout()
 
-        self._heal_and_get("checkout_first_name").send_keys("Jane")
-        self._heal_and_get("checkout_last_name").send_keys("Doe")
-        self._heal_and_get("checkout_zip").send_keys("90210")
-        cont = self._heal_and_get("checkout_continue")
-        self.driver.execute_script("arguments[0].click();", cont)
+        first_el    = self._heal_and_get("checkout_first_name")
+        last_el     = self._heal_and_get("checkout_last_name")
+        zip_el      = self._heal_and_get("checkout_zip")
+        continue_el = self._heal_and_get("checkout_continue")
+
+        self._js_set_value(first_el, "Jane")
+        self._js_set_value(last_el, "Doe")
+        self._js_set_value(zip_el, "90210")
+        self.driver.execute_script("arguments[0].click();", continue_el)
 
         WebDriverWait(self.driver, 8).until(EC.url_contains("checkout-step-two"))
         assert "checkout-step-two" in self.driver.current_url, (
