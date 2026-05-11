@@ -1,0 +1,1367 @@
+\documentclass[a4paper,fleqn]{cas-dc}
+
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage[numbers]{natbib}
+\usepackage{url}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning}
+\usepackage[hidelinks]{hyperref}
+
+\lstset{
+  basicstyle=\small\ttfamily,
+  breaklines=true,
+  frame=single,
+  framesep=4pt,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  showstringspaces=false,
+}
+
+\begin{document}
+
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+
+\shorttitle{LLM-Powered Self-Healing Web Test Automation}
+\shortauthors{S.~Sarkar}
+
+\title[mode=title]{LLM-Powered Self-Healing Web Test Automation:
+An Efficient Three-Layer Architecture for Brittle Locator Recovery
+in React Applications}
+
+\author[1]{Shuvo Sarkar}[orcid=0009-0001-1572-8032]
+\ead{shuvo.sarkar@northsouth.edu}
+\credit{Conceptualization, Methodology, Software, Formal Analysis,
+Writing -- Original Draft}
+
+\affiliation[1]{organization={Department of Computer Science and
+Engineering, North South University}}
+
+%------------------------------------------------------------------
+\begin{abstract}
+Brittle UI locators are among the leading causes of automated test
+maintenance cost in modern web development. When developers rename
+or restructure HTML elements, Selenium-based test scripts fail even
+though the underlying application remains functionally correct. This
+paper presents a self-healing test automation framework that
+automatically recovers from broken locators through a three-layer
+pipeline: (1) a locally-deployed large language model,
+Qwen2.5-Coder-3B-Instruct, downloaded from HuggingFace and
+running on a consumer NVIDIA RTX~4060 GPU, which reasons over live
+page HTML to suggest replacement locators from natural-language
+element descriptions; (2) a semantic validation layer that rejects
+suggestions inconsistent with the expected element type; and
+(3) a deterministic heuristic fallback for robust recovery when
+LLM suggestions are incorrect. The framework is evaluated on
+27 test cases against the SauceDemo e-commerce benchmark with
+12 intentionally broken locators spanning login, inventory, cart,
+and checkout workflows. Starting from a 51.9\% baseline pass rate,
+the full system achieves 100\% pass rate and 100\% heal success
+across all healing events. An ablation study spanning six
+iterative Qwen-based development runs and a heuristic-only baseline
+quantifies the contribution of each architectural layer. Four
+distinct failure modes are documented, including LLM hallucination
+caused by React Router's empty-href navigation and React controlled
+input desynchronization, with targeted engineering fixes for each.
+\end{abstract}
+
+\begin{keywords}
+self-healing test automation \sep brittle locators \sep large
+language models \sep Selenium \sep web testing \sep Qwen2.5-Coder
+\sep software quality assurance \sep React \sep BeautifulSoup
+\sep HuggingFace
+\end{keywords}
+
+\maketitle
+
+%==================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Modern software applications are released at an unprecedented pace,
+with front-end user interfaces evolving continuously through
+component-library updates, design-system migrations, and incremental
+feature additions. Browser-based automated testing using Selenium
+WebDriver~\cite{selenium} plays a critical role in validating these
+changes, enabling development teams to run regression suites that
+simulate real user interactions across complete application workflows.
+
+A fundamental challenge within this testing paradigm is
+\emph{locator fragility}. Automated test scripts locate on-page
+elements by hard-coded identifiers -- element IDs, CSS class
+selectors, XPath expressions, or link text -- that are tightly
+coupled to the current DOM structure. When a developer renames a
+button identifier, reorganizes a component hierarchy, or migrates
+to a new front-end framework, those identifiers change, and
+locators embedded in test scripts silently break. The test fails
+not because the application behaved incorrectly, but because the
+test could not find the element it was looking for.
+Leotta et al.~\cite{leotta2016} report that locator maintenance
+accounts for a disproportionately large share of total web test
+upkeep effort, and Hammoudi et al.~\cite{hammoudi2016} demonstrate
+that DOM element changes -- rather than functional regressions --
+are the primary cause of record-and-replay test breakage.
+
+Existing mitigation strategies fall into two broad directions.
+\emph{Robust locator generation} tools construct identifiers
+designed to survive minor DOM changes, while \emph{self-healing}
+frameworks detect broken locators at runtime and substitute a
+working replacement without human intervention. However, most
+self-healing approaches rely on syntactic attribute similarity or
+visual screenshot matching, making them sensitive to cases where all
+textual attributes change simultaneously or where the visual layout
+is restructured.
+
+The availability of open-weight large language models capable of
+reasoning over HTML and source code provides a new opportunity.
+An LLM can read the live DOM of a page, interpret a natural-language
+description of the target element, and reason about which current
+DOM element most closely corresponds to the original intent -- even
+when all syntactic cues have changed. Recent models such as
+Qwen2.5-Coder~\cite{qwen} are small enough to run on a single
+consumer GPU at 4-bit quantization, making locally-deployed LLM
+inference accessible without cloud API subscriptions or per-call
+costs.
+
+This paper presents a self-healing framework that integrates local
+LLM inference with rule-based semantic validation and deterministic
+heuristic fallback. The system runs entirely on the tester's machine
+using an NVIDIA RTX~4060 GPU, requires no cloud services, and
+uses natural-language element descriptions to generalize healing
+beyond the fixed vocabulary of any pre-coded rule set.
+
+The primary contributions of this work are: 
+\begin{itemize}
+  \item We propose a \textbf{three-layer self-healing architecture}
+        that combines locally-deployed LLM inference, a semantic
+        type-consistency validator, and a deterministic heuristic
+        fallback to recover from broken UI locators at runtime
+        without human intervention.
+
+  \item We provide an \textbf{empirical evaluation} on 27 test
+        cases with 12 intentionally broken locators covering login,
+        inventory, cart, and checkout workflows of the SauceDemo
+        React benchmark, achieving a 100\% pass rate and 100\% heal
+        success rate from a 51.9\% baseline.
+
+  \item We present a \textbf{comprehensive ablation study} spanning
+        six iterative Qwen-based development runs alongside a
+        heuristic-only baseline, quantifying the individual
+        contribution of each architectural layer to the final
+        system performance.
+
+  \item We document and resolve \textbf{four real-world failure
+        modes} encountered during development -- instruction model
+        prompt misconfiguration, GPU memory exhaustion, LLM
+        hallucination via React Router's empty-href anchor, and
+        React controlled input desynchronization -- each with a
+        targeted engineering fix transferable to similar frameworks.
+\end{itemize}
+
+%==================================================================
+\section{Background}
+\label{sec:background}
+
+\subsection{Selenium WebDriver and DOM Locators}
+
+Selenium WebDriver~\cite{selenium} is an open-source framework that
+enables programmatic control of web browsers through the W3C
+WebDriver protocol. Test scripts issue high-level commands -- click,
+type, navigate -- which WebDriver translates into browser-native
+operations. Every interaction begins with element location: the
+script provides a locator strategy and value, and WebDriver searches
+the live Document Object Model (DOM) for a matching element. Common
+strategies include element ID (fastest and most specific), CSS class
+selector, and XPath expression. If no matching element is found
+within the configured timeout period, WebDriver raises a
+\texttt{NoSuchElementException} and the test is marked as failed.
+
+The brittleness problem arises because locator values are
+hard-coded strings that must exactly match the current DOM. A change
+as simple as renaming a field from \texttt{username} to
+\texttt{user-name} causes every test that references the original
+name to fail immediately, regardless of whether the application's
+behavior has changed in any way.
+
+\subsection{React and Controlled Inputs}
+
+The SauceDemo benchmark is built with React~\cite{react}, a popular
+JavaScript library for constructing user interfaces from reusable
+components. React manages a \emph{virtual DOM} -- an in-memory
+representation of the page -- and reconciles it with the actual
+browser DOM after each state update. Form fields in React
+applications are typically implemented as \emph{controlled inputs},
+where a field's displayed value is always derived from the
+component's internal state, not directly from the DOM attribute.
+
+Each user keystroke must dispatch a synthetic React event to update
+the component state, which then updates the rendered value. Selenium's
+standard text-entry method writes directly to the browser DOM without
+dispatching this event, leaving React's internal state empty. On
+form submission, React reads from its own state and submits an empty
+string, causing the form to behave as if no value was entered. This
+incompatibility requires a specific workaround using the browser's
+native event dispatch system.
+
+\subsection{Qwen2.5-Coder-3B-Instruct}
+
+Qwen2.5-Coder~\cite{qwen} is an open-weight, code-specialized large
+language model released by Alibaba Cloud under a permissive license.
+The model family ranges from 0.5B to 72B parameters, with smaller
+variants designed for deployment on consumer hardware. In this work,
+the 3-billion-parameter instruction-tuned variant was downloaded
+from the HuggingFace Model Hub~\cite{huggingface} and deployed
+locally on an NVIDIA GeForce RTX~4060 GPU with 8\,GB of GDDR6 VRAM.
+To fit within this memory budget, the model was quantized to
+4-bit precision using the NF4 quantization scheme from
+bitsandbytes~\cite{dettmers2023}, reducing memory consumption
+from approximately 6\,GB at half precision to roughly 2\,GB with
+negligible accuracy loss on code and HTML understanding tasks.
+
+As an instruction-tuned model, Qwen2.5-Coder-3B-Instruct is
+fine-tuned to follow a structured user-assistant dialogue format.
+Inputs must be wrapped using the model's designated chat template
+before tokenization. Omitting this step causes the model to treat
+the input as plain text to continue rather than an instruction
+to answer, producing prompt repetition instead of a generated
+response.
+
+%==================================================================
+\section{Related Work}
+\label{sec:related}
+
+\subsection{The Brittle Locator Problem in Web Testing}
+
+The fragility of DOM-based locators in web test automation has been
+recognized as a significant maintenance burden for over a decade.
+Leotta et al.~\cite{leotta2016} conducted an extensive empirical
+study demonstrating that XPath-based locators break frequently as
+applications evolve, and proposed ROBULA+, an algorithm that
+generates more robust XPath expressions by preferring attributes
+unlikely to change -- such as element type and text content -- over
+volatile attributes such as positional indices. While ROBULA+ reduces
+breakage frequency, it cannot recover when an element's entire
+attribute set is renamed simultaneously, a common scenario during
+design-system migrations.
+
+Earlier work by Leotta et al.~\cite{leotta2014} systematically
+evaluated multiple locator strategies and showed that ID-based
+locators, while the most efficient, are also the most vulnerable to
+breakage when developers rename element identifiers. Their findings
+motivated multi-strategy locator construction, where locators
+combine ID, class, text, and structural attributes so that no single
+rename breaks the locator entirely.
+
+Hammoudi et al.~\cite{hammoudi2016} analyzed the root causes of
+test script breakage in record-and-replay tools, finding that the
+vast majority of failures stem from DOM structural changes rather
+than application logic errors. Their analysis underscores that
+locator maintenance -- not test logic authoring -- consumes the
+largest share of web test upkeep time, motivating automated repair
+as a higher-priority investment than improved locator generation alone.
+
+\subsection{Self-Healing Test Frameworks}
+
+In response to locator brittleness, several frameworks have been
+proposed that automatically repair broken locators at runtime.
+COLOR~\cite{kirinuki2019} recommends replacement locators by
+computing similarity scores over multiple element attributes
+simultaneously -- ID, class, text, type, and position -- and
+selecting the candidate with the highest aggregate similarity to
+the originally recorded element. This approach handles minor renames
+and reordering well but depends on at least some attribute overlap
+with the original element; when all attributes change, there is no
+anchor for similarity computation.
+
+Similo~\cite{stocco2022} extends healing to visual features,
+matching elements not only by DOM attributes but also by their
+appearance and position within a screenshot of the page. The visual
+dimension provides resilience to cases where all textual attributes
+change but the element's visual representation remains consistent.
+PESTO~\cite{stocco2018} takes a more aggressive approach,
+automatically migrating existing DOM-based test scripts toward a
+purely visual paradigm to eliminate locator dependency entirely.
+However, purely visual approaches are sensitive to rendering
+differences across browsers and screen resolutions, and require
+a reference screenshot captured during a passing run.
+
+A key distinction between these approaches and the system presented
+here is that COLOR and Similo rely on observed element features to
+compute similarity scores, whereas our system uses a human-authored
+natural-language description of each element's intended role. This
+allows the LLM to reason about element identity even when all
+observable features have changed, because the description encodes
+semantic intent rather than syntactic appearance.
+
+\subsection{LLM-Based Test Generation and Repair}
+
+Large language models have rapidly emerged as powerful tools for
+software engineering tasks, including test generation, fault
+localization, and automated program repair.
+CodaMosa~\cite{lemieux2023} demonstrated that LLMs can escape
+coverage plateaus in search-based test generation by producing
+targeted test inputs for branches that resist traditional automated
+techniques. This work established the viability of LLMs as active
+participants in the testing process rather than passive
+documentation tools, showing that model-generated inputs can cover
+code paths that purely algorithmic methods cannot reach.
+
+Schafer et al.~\cite{schafer2024} conducted an extensive empirical
+evaluation of LLMs for automated unit test generation, finding that
+models such as GPT-4 and CodeGen can produce functionally correct
+unit tests at rates competitive with developer-written tests, but
+remain prone to hallucinating non-existent API methods or generating
+tests with subtly incorrect assertions. These limitations directly
+motivate the inclusion of validation layers -- analogous to the
+semantic validator in our framework -- that filter LLM outputs
+before they are accepted as correct.
+
+Xia et al.~\cite{xia2023} evaluated LLMs for automated program
+repair, showing that code-trained models can propose correct patches
+for a significant fraction of real-world bugs, outperforming prior
+search-based and template-based repair tools on standard benchmarks.
+Their analysis of failure modes -- particularly incorrect variable
+naming and type inference errors -- parallels our analysis of LLM
+hallucination in locator suggestion, where the model selects
+syntactically plausible but semantically incorrect elements.
+
+Yuan et al.~\cite{yuan2023} proposed ChatUniTest, a system using
+ChatGPT to generate unit tests for Java methods, and analyzed the
+conditions under which LLM-generated tests succeed or fail. They
+found that shorter, focused prompts with explicit output format
+constraints produce more reliable results than open-ended prompts.
+This finding is directly reflected in our prompt design, which
+requests a single-digit numerical response from a ranked list of
+candidates rather than free-form locator generation.
+
+\subsection{Prompt Engineering for Code and HTML Tasks}
+
+The effectiveness of LLMs on structured tasks such as locator
+selection is highly sensitive to how the task is framed in the
+prompt. Nashid et al.~\cite{nashid2023} studied retrieval-augmented
+prompt selection for code-related few-shot learning, finding that
+including semantically similar examples in the prompt significantly
+improves LLM performance on code generation tasks. Their work
+motivates our candidate ranking strategy: by scoring and ordering
+candidates by relevance before presenting them to the model, we
+effectively guide the LLM toward the correct answer without
+requiring few-shot examples for every element type.
+
+Chen et al.~\cite{chen2023} demonstrated that LLMs can be prompted
+to self-diagnose and repair incorrect code outputs through structured
+feedback loops, a technique called self-debugging. Their work shows
+that iterative validation improves LLM output reliability, which
+motivates our use of a semantic validator as an automated feedback
+mechanism that rejects incorrect suggestions and triggers a fallback
+rather than silently propagating errors to test assertions.
+
+%==================================================================
+\section{System Architecture}
+\label{sec:architecture}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=0.6cm and 1.2cm,
+  every node/.style={font=\small},
+  box/.style={
+    rectangle, rounded corners=2pt, draw=black, thick,
+    fill=white, text centered,
+    minimum width=3.8cm, minimum height=0.6cm
+  },
+  decision/.style={
+    diamond, draw=black, thick, fill=white,
+    text centered, inner sep=1pt, aspect=2.8
+  },
+  arrow/.style={-Stealth, thick},
+  label/.style={font=\small}
+]
+
+\node[box]      (A) {Test calls find\_element()};
+\node[decision, below=of A] (B) {Locator\\found?};
+\node[box, right=1.8cm of B] (C) {Return element};
+\node[box, below=of B]  (D) {Capture page\_source};
+\node[box, below=of D]  (E) {Qwen: suggest locator};
+\node[decision, below=of E] (F) {Suggestion\\returned?};
+\node[box, right=1.8cm of F] (G) {Log FAILED};
+\node[decision, below=of F] (H) {Semantic\\valid?};
+\node[box, right=1.8cm of H] (I) {Heuristic fallback};
+\node[box, below=of H]  (J) {Return healed element};
+
+\draw[arrow] (A) -- (B);
+\draw[arrow] (B) -- node[above, label]{Yes} (C);
+\draw[arrow] (B) -- node[right, label]{No}  (D);
+\draw[arrow] (D) -- (E);
+\draw[arrow] (E) -- (F);
+\draw[arrow] (F) -- node[above, label]{No}  (G);
+\draw[arrow] (F) -- node[right, label]{Yes} (H);
+\draw[arrow] (H) -- node[above, label]{No}  (I);
+\draw[arrow] (H) -- node[right, label]{Yes} (J);
+\draw[arrow] (I) |- (J);
+
+\end{tikzpicture}
+\caption{Self-healing execution flow. On primary locator failure,
+the system invokes Qwen, validates the suggestion semantically,
+and falls back to heuristics if needed.}
+\label{fig:flow}
+\end{figure*}
+
+The framework consists of five cooperating modules, illustrated in
+Fig.~\ref{fig:flow}. The \textbf{SelfHealer} module intercepts
+every \texttt{find\_element()} call. If the primary locator
+succeeds, the element is returned immediately with no overhead.
+Upon failure, the SelfHealer captures the current live page HTML
+and initiates the three-layer healing pipeline.
+
+The \textbf{QwenClient} module manages the LLM lifecycle. A single
+instance is created before the test run begins and shared across
+all test modules to prevent multiple model loads from exhausting
+GPU memory. It parses the live HTML to extract candidate elements,
+constructs a structured prompt, invokes Qwen2.5-Coder-3B-Instruct
+through the HuggingFace Transformers library, and maps the model's
+single-digit response to the corresponding locator string.
+
+The \textbf{Semantic Validator} enforces type-consistency rules
+between the LLM's suggestion and the element's intended role.
+If validation fails, the suggestion is discarded and the system
+proceeds to the next layer rather than using a semantically
+incorrect element.
+
+The \textbf{Heuristic Fallback} applies deterministic BeautifulSoup
+keyword matching as a safety net. This layer operates independently
+of the LLM and succeeds reliably for element types with consistent,
+predictable naming conventions.
+
+The \textbf{Reporter} records every test outcome and healing event
+to structured CSV and JSON files, capturing the element name,
+failed locator, healed locator, healing layer used, and wall-clock
+heal time for offline analysis and reproducibility.
+
+%==================================================================
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Test Suite Design}
+
+The test suite was designed to comprehensively exercise the
+SauceDemo application across all major user workflows while
+deliberately introducing locator breakage to stress-test the
+self-healing system. A total of 27 test cases were implemented,
+organized into four modules corresponding to the application's
+functional areas: Login, Inventory, Cart, and Checkout.
+Table~\ref{tab:testcases} summarizes the distribution. Each module
+contains a mix of \emph{healing tests} -- tests that exercise at
+least one broken locator and depend on the self-healing pipeline
+for recovery -- and \emph{control tests} that use correct locators
+and serve as stability baselines to confirm the healing system
+does not interfere with passing tests.
+
+\begin{table}[t]
+\centering
+\caption{Test Case Distribution by Module}
+\label{tab:testcases}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Module} & \textbf{Tests} & \textbf{Healing} &
+\textbf{Control} & \textbf{Broken Locators} \\
+\midrule
+Login     & 7  & 4  & 3  & 3 \\
+Inventory & 6  & 4  & 2  & 1 \\
+Cart      & 8  & 3  & 5  & 3 \\
+Checkout  & 6  & 2  & 4  & 5 \\
+\midrule
+\textbf{Total} & \textbf{27} & \textbf{13} &
+\textbf{14} & \textbf{12} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:alltestcases} lists all 27 test cases with their
+module, description, type, and the broken locators exercised by
+each healing test.
+
+\begin{table*}[t]
+\centering
+\caption{Complete Test Case Catalogue (H = Healing, C = Control)}
+\label{tab:alltestcases}
+\small
+\begin{tabular}{clp{6.5cm}cc}
+\toprule
+\textbf{TC} & \textbf{Module} & \textbf{Description} &
+\textbf{Type} & \textbf{Broken Locator(s) Used} \\
+\midrule
+TC01 & Login    & Login with valid credentials through intentionally broken locators              & H & username, password, login\_button \\
+TC02 & Login    & Wrong credentials should display an error message                              & C & -- \\
+TC03 & Login    & Submitting empty form should show a validation error                           & H & username, password, login\_button \\
+TC08 & Login    & Locked-out user should see a specific error message                            & H & username, password, login\_button \\
+TC09 & Login    & Login page should have the title ``Swag Labs''                                 & C & -- \\
+TC10 & Login    & Login page URL should match the base URL                                       & C & -- \\
+TC11 & Login    & Username and password fields must be visible on page load                      & H & username, password \\
+\midrule
+TC12 & Inventory & Inventory page should list exactly 6 products                                 & C & -- \\
+TC13 & Inventory & Sort A--Z: product names should be in ascending alphabetical order            & H & sort\_dropdown \\
+TC14 & Inventory & Sort Z--A: product names should be in descending alphabetical order           & H & sort\_dropdown \\
+TC15 & Inventory & Sort Low--High: product prices should be in ascending order                   & H & sort\_dropdown \\
+TC16 & Inventory & Sort High--Low: product prices should be in descending order                  & H & sort\_dropdown \\
+TC17 & Inventory & Clicking a product name navigates to the detail page with matching title      & C & -- \\
+\midrule
+TC04 & Cart     & Add Sauce Labs Backpack using a broken add-to-cart locator                     & H & add\_to\_cart\_backpack \\
+TC05 & Cart     & Add item then navigate to cart using a broken cart-link locator                & H & cart\_link \\
+TC06 & Cart     & Add an item, navigate to cart, remove it, verify cart is empty                 & C & -- \\
+TC07 & Cart     & Add two products and verify the cart badge shows ``2''                         & C & -- \\
+TC18 & Cart     & Items added to cart should persist after a page refresh                        & C & -- \\
+TC19 & Cart     & Continue Shopping button in cart should return to the inventory page           & C & -- \\
+TC20 & Cart     & Checkout button in cart uses broken locator -- self-healing expected           & H & checkout\_button \\
+TC21 & Cart     & Freshly logged-in session should have no cart badge                            & C & -- \\
+\midrule
+TC22 & Checkout & Fill checkout info form using broken locators -- self-healing expected for all fields & H & first\_name, last\_name, zip\_code, continue \\
+TC23 & Checkout & Submitting without first name should show a validation error                   & C & -- \\
+TC24 & Checkout & Submitting without last name should show a validation error                    & C & -- \\
+TC25 & Checkout & Submitting without zip code should show a validation error                     & C & -- \\
+TC26 & Checkout & Checkout overview should display the added item with its price                 & C & -- \\
+TC27 & Checkout & Completing the order using broken finish locator should show confirmation page & H & finish\_button \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Login Module}
+
+The Login module contains seven test cases covering the complete
+range of authentication scenarios provided by SauceDemo. Control
+tests verify that a valid user can log in successfully and is
+redirected to the inventory page, and that invalid username or
+invalid password inputs produce appropriate error messages. Healing
+tests exercise the three broken login locators -- the username
+input field, the password input field, and the login submit button
+-- across multiple scenarios. These scenarios include a successful
+login where all three locators must be healed, a locked-out user
+login attempt that verifies the correct error message is displayed
+after healing, and empty field submission tests that verify
+client-side validation still fires correctly after the healed
+locators are used. This variety of scenarios ensures that healed
+locators behave functionally identically to their correct
+counterparts across all expected application behaviors.
+
+\subsection{Inventory Module}
+
+The Inventory module contains six test cases focused on the product
+listing page. Control tests verify that the correct number of
+products is displayed and that product metadata is rendered
+accurately. Healing tests exercise the broken sort dropdown
+locator across four distinct sorting scenarios: alphabetical
+ascending order, alphabetical descending order, price ascending
+order, and price descending order. For each scenario, the test
+asserts that the first product in the displayed list matches the
+expected result of the applied sort, verifying that the healed
+dropdown element is fully functional. A fifth healing test
+exercises the broken add-to-cart button locator and validates
+that the cart icon counter increments correctly after a product
+is added, confirming that locator healing does not affect the
+application's event handling.
+
+\subsection{Cart Module}
+
+The Cart module contains eight test cases covering shopping cart
+interactions. Five control tests verify cart behavior using correct
+locators: confirming the cart item count matches items added,
+verifying product names and prices are displayed correctly in the
+cart view, and confirming that removing an item from the cart
+updates both the cart contents and the counter. Three healing
+tests exercise the broken cart navigation link and the broken
+checkout initiation button. The cart navigation test verifies
+that the self-healing system correctly identifies the shopping
+cart icon in the application's navigation bar -- an element that
+presents a notable challenge because its href attribute is empty
+at the DOM level due to React Router's JavaScript-based
+navigation model, as described further in
+Section~\ref{sec:failures}.
+
+\subsection{Checkout Module}
+
+The Checkout module contains six test cases covering the multi-step
+checkout process. Four control tests verify the complete checkout
+flow using correct locators, including form field validation,
+order summary price and item verification, and confirmation that
+a successful order completion displays the expected success
+message. Two healing tests exercise all five broken checkout
+locators: the first name input field, the last name input field,
+the ZIP code input field, the continue button that advances to
+the order summary page, and the finish button that places the
+order. These healing tests specifically validate that React's
+controlled input state synchronization is handled correctly by
+the framework, ensuring that form values entered via the healing
+mechanism are accepted by the application on submission.
+
+\subsection{Broken Locator Injection}
+
+Rather than modifying the SauceDemo application itself, broken
+locators were introduced at the test configuration level. Each
+test module maintains a locator configuration dictionary mapping
+human-readable element names to their primary locator values.
+By providing intentionally incorrect values in this configuration,
+the framework reliably triggers the self-healing pipeline for each
+target element while leaving the live application unchanged.
+Table~\ref{tab:locators} lists all twelve broken locators and
+their correct counterparts as found in the live SauceDemo DOM.
+This injection approach allows precise, reproducible evaluation:
+the same set of locator failures can be triggered deterministically
+on every run, enabling direct comparison across healing strategies.
+
+\begin{table*}[t]
+\centering
+\caption{Broken Locators and Correct DOM Locators}
+\label{tab:locators}
+\small
+\begin{tabular}{p{3cm}p{3cm}p{5cm}}
+\toprule
+\textbf{Element} & \textbf{Broken Locator} & \textbf{Correct Locator} \\
+\midrule
+Username field   & id=username            & id=user-name \\
+Password field   & id=passwd              & id=password \\
+Login button     & id=login-btn           & id=login-button \\
+Sort dropdown    & id=sort\_select        & css=.product\_sort\_container \\
+Add-to-cart btn  & css=.add-to-cart-btn   & id=add-to-cart-sauce-labs-backpack \\
+Cart link        & css=.cart-icon         & css=.shopping\_cart\_link \\
+Checkout button  & id=checkout-btn        & id=checkout \\
+First name field & id=first\_name         & id=first-name \\
+Last name field  & id=last\_name          & id=last-name \\
+ZIP code field   & id=zip\_code           & id=postal-code \\
+Continue button  & id=continue\_btn       & id=continue \\
+Finish button    & id=finish\_btn         & id=finish \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+\begin{figure*}[htbp]
+\centering
+\begin{minipage}{0.55\textwidth}
+\begin{lstlisting}[basicstyle=\small\ttfamily,
+                   breaklines=true,
+                   breakatwhitespace=false]
+Pick best selector for:
+'Add to Cart button for the first product'
+Bad: css selector=.add-to-cart-btn
+Options:
+1. BUTTON id='add-to-cart-sauce-labs-backpack'
+2. BUTTON id='react-burger-menu-btn'
+3. BUTTON id='remove-sauce-labs-backpack'
+Answer: number only
+\end{lstlisting}
+\end{minipage}
+\caption{Example prompt sent to Qwen2.5-Coder-3B-Instruct for
+add-to-cart button locator healing. Line~1 states the task.
+Line~2 is the natural-language description of the target element.
+Line~3 shows the broken locator so the model knows what to avoid.
+Lines~4--6 are the top-ranked candidate elements from the live
+page HTML. The final line constrains the reply to a single digit,
+making the response trivially parseable. The correct answer is
+option~1.}
+\label{fig:prompt}
+\end{figure*}
+
+
+\subsection{Three-Layer Healing Pipeline}
+
+When a broken locator triggers a \texttt{NoSuchElementException},
+the SelfHealer module begins the healing process. In the
+\textbf{first layer}, the QwenClient parses the live page HTML
+using BeautifulSoup to extract candidate elements of the
+appropriate type. Candidates are scored and ranked by their
+relevance to the element's natural-language description, with
+the most relevant candidates presented first to the LLM.
+Qwen2.5-Coder-3B-Instruct evaluates the ranked list and selects
+the candidate it judges most appropriate based on its understanding
+of HTML structure and the element description.
+
+In the \textbf{second layer}, the Semantic Validator applies
+four type-consistency rules. Dropdown descriptions require a
+\texttt{select} HTML element. Button and click descriptions
+require a \texttt{button} or \texttt{input} element, explicitly
+rejecting anchor tags that could visually resemble buttons but
+represent navigation links. Link descriptions require an anchor
+tag whose href or CSS class attribute references the described
+resource, preventing the system from selecting navigation links
+to unrelated destinations. Named input-field descriptions require
+an \texttt{input} element. If the LLM's suggestion violates any
+rule, it is rejected and the third layer is invoked.
+
+In the \textbf{third layer}, the Heuristic Fallback searches the
+page directly using BeautifulSoup pattern matching. For each known
+element type, a set of hand-authored rules is applied -- for
+example, the cart navigation link is located by searching for an
+anchor element whose CSS class contains the string
+\texttt{shopping\_cart}. This layer provides a deterministic safety
+net that succeeds for elements with consistent, predictable naming
+conventions and operates independently of the LLM.
+
+\subsection{Candidate Relevance Scoring}
+
+Before invoking the LLM, candidates are ranked by a relevance score
+$s(e)$ that counts how many keywords from the element's
+natural-language description appear in the element's observable
+attributes:
+
+\begin{equation}
+s(e) = \sum_{w \in W} \mathbf{1}\bigl[w \subseteq
+  \mathrm{id}(e) \cup \mathrm{class}(e) \cup
+  \mathrm{text}(e) \cup \mathrm{href}(e)\bigr]
+\label{eq:score}
+\end{equation}
+
+where $W$ is the set of description keywords with length greater
+than three characters. This threshold filters common short words
+(such as ``the,'' ``for,'' and ``and'') that provide no
+discriminative signal. High-scoring candidates appear first in
+the numbered list presented to Qwen, simplifying the model's
+selection task and reducing the likelihood of the model choosing
+a syntactically prominent but semantically unrelated element.
+
+\subsection{LLM Prompt Design}
+
+The prompt presented to Qwen2.5-Coder-3B-Instruct is intentionally
+concise. It states the healing goal in one line, identifies the
+failed locator so the model knows what to avoid, and presents the
+scored candidates as a numbered list. The model is instructed to
+respond with a single digit only, producing a deterministic
+parseable output that requires no post-processing beyond integer
+extraction. This constrained format avoids the verbosity and
+format variability that characterize open-ended LLM generation
+and eliminates parse failures on unexpected response formats.
+The prompt is wrapped in the model's chat template before
+tokenization, and only the tokens generated beyond the input
+sequence length are decoded, preventing the prompt text from
+appearing in the output.
+
+Fig.~\ref{fig:prompt} shows the exact prompt structure used for
+the add-to-cart button healing event in the Inventory module.
+
+
+\subsection{React Input Compatibility}
+
+Standard Selenium text entry interacts with the real browser DOM
+but bypasses React's synthetic event system, causing React's
+internal form state to remain empty even after visible text appears
+in the input field. For React controlled inputs, the framework
+uses JavaScript execution to invoke the browser's native property
+setter directly on the input element's prototype chain, then
+dispatches both an \texttt{input} event and a \texttt{change}
+event with bubbling enabled. React's event listeners intercept
+these events and update the component's internal state, ensuring
+that form values are correctly registered when the form is
+submitted. This workaround is applied to all form field
+interactions involving healed input locators.
+
+\subsection{Shared Model Instance and Memory Management}
+
+Loading the 3-billion-parameter Qwen model from disk into GPU
+memory requires approximately five seconds. If each test module
+instantiated its own model client, the combined memory requirement
+could exceed the RTX~4060's 8\,GB VRAM budget, and the repeated
+loading overhead would accumulate across the test session. The
+framework addresses this by instantiating a single QwenClient
+before the test runner launches any module and passing it by
+reference to all four test modules. The model is loaded exactly
+once per session; all subsequent healing events use the warm
+in-memory model, achieving inference latency of 0.11--0.23
+seconds per healing event.
+
+%==================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Target Application}
+
+SauceDemo~\cite{saucedemo} is a React-based sample e-commerce
+application maintained by Sauce Labs for quality assurance
+demonstration and training. It provides a complete, realistic
+user workflow spanning four distinct application states:
+authentication via a login page, product browsing with sort
+capability on an inventory page, item management in a shopping
+cart, and a multi-step checkout process collecting personal
+and payment information. Its React implementation introduces
+the controlled input and client-side routing challenges
+described in Section~\ref{sec:methodology}.
+
+\subsection{Hardware and Software Environment}
+
+All experiments were conducted on a personal workstation equipped
+with an NVIDIA GeForce RTX~4060 GPU (8\,GB GDDR6 VRAM).
+Qwen2.5-Coder-3B-Instruct was downloaded from the HuggingFace
+Model Hub~\cite{huggingface} and stored locally before being
+loaded into GPU memory at 4-bit NF4 quantization for all
+experiments. The software stack comprised Python~3.12,
+Selenium~4 with Google Chrome and ChromeDriver, HuggingFace
+Transformers~4.x, bitsandbytes for 4-bit quantization,
+and BeautifulSoup~4 for HTML parsing.
+
+\subsection{Evaluation Metrics}
+
+Three primary metrics were used throughout the evaluation.
+\textbf{Pass Rate} measures the proportion of the 27 test cases
+that complete successfully, expressed as a percentage of total
+tests. \textbf{Heal Success Rate} measures the proportion of
+individual healing attempts that return the correct element and
+allow the test to proceed. \textbf{Mean Heal Time} reports the
+average wall-clock time consumed per healing event, measured
+separately for the first healing call (which includes model
+loading) and all subsequent calls that use the already-loaded
+in-memory model.
+
+\subsection{Ablation Study Design}
+
+To evaluate the contribution of each architectural layer, two
+ablation conditions were defined alongside the full three-layer
+system. The \textbf{heuristic-only} condition bypasses the LLM
+entirely, relying exclusively on BeautifulSoup keyword-matching
+rules to identify replacement elements. The \textbf{LLM-only}
+condition runs Qwen without the semantic validator or heuristic
+fallback, accepting whatever locator the model suggests as the
+healed element. Additionally, six iterative development runs
+were conducted with the Qwen-based system, each addressing a
+specific failure mode identified in the previous run, enabling
+fine-grained analysis of how each engineering decision contributes
+to the final performance level.
+
+%==================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Overall Strategy Comparison}
+
+Table~\ref{tab:comparison} presents the main ablation results
+comparing four conditions: no healing, heuristic-only,
+LLM-only, and the full three-layer system.
+
+\begin{table}[t]
+\centering
+\caption{Overall Healing Strategy Comparison}
+\label{tab:comparison}
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Strategy} & \textbf{Passed} & \textbf{Pass\%} &
+\textbf{Heal\%} & \textbf{Avg Heal (s)} \\
+\midrule
+No healing (baseline)  & 14/27 & 51.9  & --    & -- \\
+Heuristic only         & 27/27 & 100.0 & 100.0 & 0.004 \\
+LLM only (Qwen)        & 23/27 & 85.2  & 86.4  & 0.16 \\
+\textbf{Full system}   & \textbf{27/27} & \textbf{100.0} &
+\textbf{100.0} & \textbf{0.16}$^{*}$ \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize$^{*}$Excludes one-time 5.0\,s
+model load on the first healing event.}
+\end{tabular}
+\end{table}
+
+Without any healing mechanism, only 14 of 27 tests pass. These are
+the 14 control tests that use correct locators. All 13 tests that
+exercise at least one broken locator fail immediately upon the
+first \texttt{NoSuchElementException}, as no recovery mechanism
+is available. The heuristic-only strategy recovers all 27 tests
+at extremely low latency (mean 4\,ms per healing event), but
+depends on pre-coded rules for each of the 12 element types in
+this suite. Any element type not explicitly programmed into the
+rule set would fail to heal. The LLM-only configuration achieves
+85.2\% pass rate, with four test failures caused by two
+semantically incorrect healing events: the cart link was healed
+to a social media anchor, and the add-to-cart button was
+initially healed to a navigation menu button. The full three-layer
+system achieves 100\% pass rate and 100\% heal success by
+combining LLM reasoning with semantic validation and fallback.
+
+\subsection{Ablation Study: Six Development Runs with Qwen}
+
+Table~\ref{tab:runs} documents all six iterative development runs
+conducted during system construction, alongside the heuristic-only
+baseline, providing a complete picture of how each engineering
+decision contributed to the final result.
+
+\begin{table*}[t]
+\centering
+\caption{Ablation: Six Qwen Development Runs and Heuristic Baseline}
+\label{tab:runs}
+\small
+\begin{tabular}{clccc}
+\toprule
+\textbf{Run} & \textbf{Fix Introduced} & \textbf{Passed} &
+\textbf{Pass\%} & \textbf{Heal\%} \\
+\midrule
+1 & Initial Qwen (no chat template)     & 16/27 & 59.3  & 15.4 \\
+2 & Chat template + shared instance     & 22/27 & 81.5  & 95.5 \\
+3 & Heuristic fallback added            & 22/27 & 81.5  & 90.9 \\
+4 & Semantic rules refined              & 23/27 & 85.2  & 100.0$^{\dagger}$ \\
+5 & Button ranking + React JS input fix & 26/27 & 96.3  & 95.5 \\
+6 & Cart-link class-based check         & 27/27 & 100.0 & 100.0 \\
+\midrule
+-- & Heuristic only (no Qwen)           & 27/27 & 100.0 & 100.0 \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize$^{\dagger}$Two heals returned
+wrong elements not yet caught by the validator.}
+\end{tabular}
+\end{table*}
+
+Run~1 achieved only 15.4\% heal success because the model's chat
+template was not applied, causing it to echo its input rather than
+generate a response. The pass rate of 59.3\% (compared to 51.9\%
+baseline) reflects a small number of fortuitous heals where the
+model happened to return recognizable output despite the missing
+template.
+
+Run~2 applied the chat template and consolidated all model
+instantiations into a single shared instance, resolving both the
+prompt misconfiguration and the GPU out-of-memory failures. Heal
+success jumped to 95.5\% and pass rate to 81.5\%.
+
+Run~3 added the heuristic fallback layer but showed a marginal
+decrease in heal rate (90.9\%) because the fallback heuristics
+for the cart link were not yet tuned for React Router's empty-href
+anchor pattern, causing that element to fail at the heuristic layer
+as well as the LLM layer.
+
+Run~4 refined the semantic validation rules, achieving 100\% nominal
+heal rate; however, two of those heals returned semantically wrong
+elements that the validator had not yet been designed to catch
+(the cart link going to LinkedIn and the wrong button being selected
+for add-to-cart).
+
+Run~5 introduced keyword-based button candidate ranking to prevent
+the navigation menu button from outscoring the add-to-cart button,
+and replaced Selenium text entry with JavaScript-native input
+dispatching for React controlled inputs. Pass rate climbed to 96.3\%.
+
+Run~6 extended the cart-link semantic rule to check CSS class
+attributes in addition to href values, rejecting the LinkedIn
+anchor whose class contains no cart-related term and routing the
+healing to the heuristic fallback, which correctly locates the
+shopping cart element by its class name.
+
+\subsection{Per-Locator Healing Performance}
+
+Table~\ref{tab:perlocator} presents healing outcomes for each
+unique element in the final system run. All 22 healing events were
+resolved successfully. The one-time model loading cost of 5.0\,s
+occurs only on the first healing event of the session (username
+field, first encounter). All subsequent inferences complete in
+0.11--0.23 seconds. The cart link is the only element healed by
+the heuristic fallback layer; all other elements are healed by
+Qwen directly.
+
+\begin{table*}[t]
+\centering
+\caption{Per-Element Healing Outcomes -- Final System Run}
+\label{tab:perlocator}
+\small
+\begin{tabular}{llcc}
+\toprule
+\textbf{Element} & \textbf{Healed Locator} &
+\textbf{Layer} & \textbf{Time (s)} \\
+\midrule
+username (1st)        & id=user-name              & Qwen      & 5.00 \\
+username (subseq.)    & id=user-name              & Qwen      & 0.12--0.14 \\
+password              & id=password               & Qwen      & 0.12 \\
+login button          & id=login-button           & Qwen      & 0.11--0.21 \\
+sort dropdown (×4)    & css=.product\_sort...     & Qwen      & 0.19--0.21 \\
+add-to-cart button    & id=add-to-cart-sauce-labs-backpack    & Qwen      & 0.19 \\
+cart link             & css=.shopping\_cart\_link & Heuristic & 0.23 \\
+checkout button       & id=checkout               & Qwen      & 0.17 \\
+first name field      & id=first-name             & Qwen      & 0.18 \\
+last name field       & id=last-name              & Qwen      & 0.18 \\
+ZIP code field        & id=postal-code            & Qwen      & 0.17 \\
+continue button       & id=continue               & Qwen      & 0.18 \\
+finish button         & id=finish                 & Qwen      & 0.19 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+%==================================================================
+\section{Failure Mode Analysis}
+\label{sec:failures}
+
+Four distinct failure modes were encountered and systematically
+resolved during iterative development. Their documentation provides
+a practical guide for practitioners implementing similar systems.
+
+\subsection{FM-1: Instruction Model Prompt Misconfiguration}
+
+In Run~1, only 2 of 13 healing attempts succeeded (15.4\% heal
+rate). Inspection of the model's raw output revealed that it was
+returning its entire input verbatim rather than generating a
+response. Instruction-tuned models are fine-tuned on a specific
+structured dialogue format -- a sequence of user and assistant
+turns enclosed in special tokens. When a raw text prompt is
+submitted without this wrapper, the model interprets the input as
+a plain text sequence to continue rather than an instruction to
+follow, and outputs a repetition of the prompt. Decoding the full
+output tensor from the beginning, including all input tokens, hid
+the model's actual generated tokens inside the echoed prompt text.
+
+The fix involved two coordinated changes: wrapping the prompt in
+the model's chat template using the HuggingFace
+\texttt{apply\_chat\_template()} method before tokenization, and
+decoding only the portion of the output tensor beyond the input
+token length to extract the model's genuine generated response.
+These changes increased heal success from 15.4\% to 95.5\%
+in a single run.
+
+\subsection{FM-2: GPU Memory Exhaustion}
+
+During Runs~1 and~2, the test process was occasionally terminated
+by the operating system with a kill signal (exit code 137),
+indicating an out-of-memory condition. Each of the four test
+modules initially instantiated its own QwenClient, triggering four
+sequential model loads. Although each individual model instance
+fits within the RTX~4060's 8\,GB VRAM at 4-bit quantization
+(approximately 2\,GB per instance), the transient memory overlap
+during loading of multiple instances exceeded the physical limit.
+
+The fix was architectural: a single QwenClient was instantiated
+in the top-level test runner before any module executed, and a
+reference to it was shared across all four modules through the
+base test class. This ensured exactly one model load per test
+session regardless of how many modules or healing events occurred,
+eliminating all out-of-memory terminations.
+
+\subsection{FM-3: LLM Hallucination via React Router Empty Href}
+
+The test case that navigates to the shopping cart consistently
+failed across Runs~2 through~5. The heal log showed that Qwen
+was selecting a social media footer link rather than the shopping
+cart navigation icon. This failure had a subtle root cause:
+SauceDemo's shopping cart navigation anchor is rendered by React
+Router, which handles navigation entirely through JavaScript state
+rather than the standard HTML href mechanism. As a result, the
+shopping cart anchor element has an empty string as its href
+attribute in the live DOM.
+
+The candidate construction code filtered anchors by non-empty
+href, inadvertently excluding the correct cart element from the
+candidate list presented to Qwen. Among the remaining candidates
+-- social media footer links -- the LinkedIn link received one
+relevance point because the word ``link'' from the description
+``shopping cart link in the navigation bar'' appears as a
+substring within ``linkedin.com.'' With no higher-scoring
+candidate available, Qwen selected LinkedIn as the top choice,
+causing the browser to navigate to the LinkedIn website instead
+of the cart page.
+
+The fix required two complementary changes. First, the semantic
+validator was extended with a rule specifying that when the word
+``cart'' appears in the element description, the proposed anchor's
+href or CSS class attribute must also contain the word ``cart.''
+LinkedIn satisfies neither condition and is therefore rejected.
+Second, the heuristic fallback was configured to search for anchor
+elements whose CSS class attribute contains the substring
+\texttt{shopping\_cart}, successfully locating the cart element
+regardless of its empty href.
+
+\subsection{FM-4: React Controlled Input Desynchronization}
+
+In Runs~2 through~4, healing succeeded for login input fields and
+checkout form fields -- correct locators were returned -- but the
+affected tests still failed. The username field appeared to be
+filled in the browser but submitted as empty. The checkout form
+filled all fields but refused to advance to the order summary page.
+The root cause was React's controlled input model: Selenium writes
+text to the DOM value property directly, but React does not monitor
+the raw DOM property change event. React monitors synthetic browser
+events dispatched through its own event system. Because no event
+was dispatched by Selenium, React's internal component state
+remained empty throughout, and form submission sent empty values.
+
+The fix replaced all Selenium text-entry calls on healed input
+elements with JavaScript executor invocations. The JavaScript
+accesses the native browser property setter via the input element's
+prototype chain, sets the value through that setter (which
+React can intercept), then dispatches an \texttt{input} event and
+a \texttt{change} event with bubbling enabled. React's event
+listeners receive these events and update the component state
+correctly, allowing form submission to send the intended values.
+
+%==================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Qwen versus Heuristic Healing: Trade-offs and
+Complementarity}
+
+The ablation results reveal a nuanced and practically important
+trade-off between LLM-based and heuristic-based healing. On this
+benchmark, both the heuristic-only condition and the full system
+achieve 100\% pass rate, which might suggest the LLM adds no
+marginal value. The distinction becomes clear when the underlying
+mechanism of each approach is examined.
+
+The heuristic fallback achieves 100\% recovery at an average of
+4\,ms per healing event -- approximately 40 times faster than LLM
+inference. However, every healing rule was hand-authored
+specifically for one of the 12 element types in this test suite.
+Introducing any new element type into the test suite would require
+a developer to write, test, and maintain a new heuristic rule.
+The heuristic layer scales linearly with the number of distinct
+element types and requires domain knowledge about the application's
+naming conventions.
+
+Qwen, in contrast, heals 11 of the 12 element types correctly
+without any element-specific programming, using only the
+natural-language description provided at test definition time.
+The model's code and HTML training data enables it to reason about
+element roles from descriptions alone, generalizing to element
+names it has never explicitly been programmed for. The cost of this
+generalization is inference latency (0.11--0.23\,s per event after
+the initial model load), susceptibility to hallucination for edge
+cases, and a requirement for GPU hardware capable of running
+the model.
+
+The LLM-only configuration's 85.2\% pass rate (versus 100\% for
+the full system) demonstrates that Qwen's reasoning, while broadly
+correct, fails on two specific element types whose DOM
+characteristics contradict natural-language intuition: the
+empty-href cart link and the button whose correct identifier was
+initially ranked below a navigation element. Both failures required
+targeted engineering to resolve rather than simple prompt revision.
+
+The full system uses Qwen where it succeeds (11 of 12 element
+types without element-specific rules) and the heuristic where the
+LLM fails (the cart link). This division of labor is the
+architectural insight of the three-layer design: LLM reasoning
+provides breadth of generalization, semantic validation filters
+known failure patterns, and the heuristic provides reliable depth
+for elements with stable naming conventions.
+
+\subsection{Impact of Semantic Validation}
+
+The semantic validator catches two categories of LLM errors:
+tag-type mismatches and semantic destination mismatches. Without
+the validator, incorrect heals propagate silently to test
+assertions, producing failures that are difficult to diagnose
+because the healing log shows a successful locator resolution even
+though the resolved element is wrong. The validator converts these
+silent failures into explicit rejection events, triggering the
+fallback and making the system's behavior transparent and
+predictable. In Run~4, 100\% of healing attempts nominally
+resolved, but two of those heals pointed to wrong elements; the
+validator, once correctly configured in Run~6, catches these cases
+before they affect test outcomes.
+
+\subsection{Limitations}
+
+The primary limitation of the LLM-based layer is its
+susceptibility to hallucination for edge cases where DOM structure
+contradicts natural-language conventions. React Router's empty-href
+anchors and React component naming conventions (such as
+\texttt{react-burger-menu-btn}) introduce vocabulary overlap that
+misleads keyword-based candidate ranking. Larger models in the
+7B--13B parameter range would likely handle these cases more
+reliably through stronger contextual reasoning, at the cost of
+higher VRAM requirements and longer inference latency.
+
+A secondary limitation is the 10-second Selenium timeout before
+healing begins: when a locator fails, WebDriver waits the full
+configured timeout before raising the exception that triggers the
+healing pipeline. This delay applies regardless of the healing
+strategy and is independent of the framework architecture. Reducing
+this timeout would decrease pre-healing latency but could cause
+false failures on slow network connections.
+
+\subsection{Generalizability}
+
+The framework is intentionally application-agnostic. The only
+application-specific configuration consists of the broken-locator
+dictionary and the element-description dictionary. Porting the
+framework to a different application requires defining these two
+structures; all healing logic, semantic rules, heuristic patterns,
+and model inference code remain unchanged. The natural-language
+description interface is particularly valuable for black-box
+testing of third-party applications where the tester does not
+have access to the application's source code and cannot derive
+element descriptions programmatically.
+
+%==================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper presented a three-layer self-healing test automation
+framework that combines a locally-deployed large language model,
+a semantic type-consistency validator, and a deterministic
+heuristic fallback to automatically recover from brittle UI
+locators. Qwen2.5-Coder-3B-Instruct, downloaded from HuggingFace
+and deployed on a consumer NVIDIA RTX~4060 GPU, provides
+description-driven element identification without cloud
+dependencies or per-query costs.
+
+Evaluated on 27 test cases with 12 intentionally broken locators
+across the Login, Inventory, Cart, and Checkout modules of the
+SauceDemo React benchmark, the full system achieved a 100\% pass
+rate and 100\% heal success rate across all 22 healing events. An
+ablation study spanning six iterative Qwen-based development runs
+documents the progression from 59.3\% (broken prompt template)
+to 100\% (full validated system), with each engineering change
+contributing a measurable and interpretable improvement. A
+heuristic-only baseline run demonstrates that deterministic rules
+match the final system's accuracy on this benchmark (100\% at
+4\,ms per heal) but lack the generalizability that the LLM layer
+provides for element types not anticipated at rule-authoring time.
+
+Four failure modes were systematically documented and resolved:
+instruction model prompt misconfiguration, GPU memory exhaustion
+from multiple model instantiations, LLM hallucination caused by
+React Router's empty-href cart anchor, and React controlled input
+desynchronization from bypassing the synthetic event system. Each
+failure mode produced a targeted engineering fix that is directly
+transferable to similar self-healing frameworks.
+
+Future work will evaluate the framework with larger LLMs in the
+7B--13B parameter range to assess the relationship between model
+scale and hallucination frequency, extend the semantic validator
+to incorporate visual element similarity checks, and apply the
+framework to commercial applications with more diverse element
+vocabularies, complex routing patterns, and dynamic content
+loading behaviors.
+
+%==================================================================
+\section*{Acknowledgment}
+
+The author thanks the Sauce Labs team for maintaining SauceDemo as
+a freely accessible quality assurance benchmark, the Qwen team at
+Alibaba Cloud for releasing Qwen2.5-Coder as open weights under a
+permissive license, and the HuggingFace community for providing
+the model hosting infrastructure and Transformers library that made
+local LLM deployment accessible on consumer hardware.
+
+%==================================================================
+\begin{thebibliography}{00}
+
+\bibitem{leotta2016}
+M. Leotta, A. Stocco, F. Ricca, and P. Tonella,
+``ROBULA+: An Algorithm for Generating Robust XPath Locators
+for Web Testing,''
+\textit{Journal of Software: Evolution and Process},
+vol.~28, no.~3, pp.~177--204, 2016.
+
+\bibitem{hammoudi2016}
+S. Hammoudi, L. Oliveira, and J. Rothermel,
+``Why Do Record/Replay Tests of Web Applications Break?''
+in \textit{Proc. IEEE International Conference on Software
+Testing, Verification and Validation (ICST)},
+Chicago, IL, USA, 2016, pp.~180--190.
+
+\bibitem{leotta2014}
+M. Leotta, D. Clerissi, F. Ricca, and P. Tonella,
+``Reducing Web Test Cases Aging by Means of Robust XPath Locators,''
+in \textit{Proc. IEEE International Conference on Software
+Quality, Reliability and Security (QRS)},
+Milan, Italy, 2014, pp.~171--180.
+
+\bibitem{kirinuki2019}
+H. Kirinuki, H. Hata, and K. Hotta,
+``COLOR: Correct Locator Recommender for Broken Test Scripts
+Using Various Clues in Web Application,''
+in \textit{Proc. IEEE International Conference on Software
+Analysis, Evolution and Reengineering (SANER)},
+Hangzhou, China, 2019, pp.~310--320.
+
+\bibitem{stocco2022}
+A. Stocco, R. Ghabi, and P. Tonella,
+``Similo: Inferring Web Element Identity from Visual Clues,''
+in \textit{Proc. ACM SIGSOFT International Symposium on
+Software Testing and Analysis (ISSTA)},
+Virtual, 2022, pp.~442--453.
+
+\bibitem{stocco2018}
+A. Stocco, M. Leotta, F. Ricca, and P. Tonella,
+``PESTO: Automated Migration of DOM-Based Web Tests Towards
+the Visual Approach,''
+in \textit{Proc. IEEE International Conference on Software
+Testing, Verification and Validation (ICST)},
+Vasteras, Sweden, 2018, pp.~10--21.
+
+\bibitem{lemieux2023}
+C. Lemieux, J. Inala, S. K. Lahiri, and S. Sen,
+``CodaMosa: Escaping Coverage Plateaus in Test Generation with
+Pre-Trained Large Language Models,''
+in \textit{Proc. IEEE/ACM International Conference on Software
+Engineering (ICSE)}, Melbourne, Australia, 2023, pp.~919--931.
+
+\bibitem{schafer2024}
+M. Sch\"{a}fer, S. Nadi, A. Eghbali, and F. Tip,
+``An Empirical Evaluation of Using Large Language Models for
+Automated Unit Test Generation,''
+\textit{IEEE Transactions on Software Engineering},
+vol.~50, no.~1, pp.~85--105, 2024.
+
+\bibitem{xia2023}
+C. S. Xia, Y. Wei, and L. Zhang,
+``Automated Program Repair in the Era of Large Pre-trained
+Language Models,''
+in \textit{Proc. IEEE/ACM International Conference on Software
+Engineering (ICSE)}, Melbourne, Australia, 2023, pp.~1482--1494.
+
+\bibitem{yuan2023}
+Z. Yuan, Y. Lou, M. Liu, S. Ding, K. Wang, Y. Chen, and W. Pei,
+``No More Manual Tests? Evaluating and Improving ChatGPT for
+Unit Test Generation,''
+\textit{arXiv preprint arXiv:2305.04207}, 2023.
+
+\bibitem{nashid2023}
+N. Nashid, M. Sintaha, and A. Mesbah,
+``Retrieval-Based Prompt Selection for Code-Related Few-Shot
+Learning,''
+in \textit{Proc. IEEE/ACM International Conference on Software
+Engineering (ICSE)}, Melbourne, Australia, 2023, pp.~2450--2462.
+
+\bibitem{chen2023}
+X. Chen, M. Lin, N. Sch\"{a}rli, and D. Zhou,
+``Teaching Large Language Models to Self-Debug,''
+in \textit{Proc. International Conference on Learning
+Representations (ICLR)}, Vienna, Austria, 2024.
+
+\bibitem{qwen}
+Qwen Team, Alibaba Cloud,
+``Qwen2.5-Coder Technical Report,''
+\textit{arXiv preprint arXiv:2409.12186}, 2024.
+
+\bibitem{dettmers2023}
+T. Dettmers, A. Pagnoni, A. Holtzman, and L. Zettlemoyer,
+``QLoRA: Efficient Finetuning of Quantized LLMs,''
+in \textit{Advances in Neural Information Processing Systems
+(NeurIPS)}, vol.~36, New Orleans, LA, USA, 2023, pp.~10088--10115.
+
+\bibitem{selenium}
+SeleniumHQ,
+``Selenium WebDriver Documentation,''
+2024. [Online]. Available: \url{https://www.selenium.dev/documentation/}
+
+\bibitem{react}
+Meta Platforms Inc.,
+``React -- A JavaScript Library for Building User Interfaces,''
+2024. [Online]. Available: \url{https://react.dev/}
+
+\bibitem{saucedemo}
+Sauce Labs Inc.,
+``SauceDemo -- A Sample Application for Automated Testing,''
+2024. [Online]. Available: \url{https://www.saucedemo.com/}
+
+\bibitem{huggingface}
+HuggingFace Inc.,
+``HuggingFace Model Hub,''
+2024. [Online]. Available: \url{https://huggingface.co/}
+
+\bibitem{beautifulsoup}
+L. Richardson,
+``Beautiful Soup: A Python Library for Pulling Data Out of
+HTML and XML Files,''
+2024. [Online]. Available:
+\url{https://www.crummy.com/software/BeautifulSoup/}
+
+\end{thebibliography}
+
+\end{document}
