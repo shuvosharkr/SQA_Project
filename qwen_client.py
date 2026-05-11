@@ -130,6 +130,10 @@ class QwenClient:
         
         Returns (locator_type, locator_value) or None if no suggestion found.
         """
+        # Heuristic-only mode for baseline comparison
+        if os.getenv("HEURISTIC_ONLY", "false").lower() == "true":
+            return self._heuristic_suggest(page_html, failed_locator, element_description)
+
         # Try QWEN HF model ONLY
         if self.use_hf:
             logger.info("🤖 Loading Hugging Face QWEN model...")
