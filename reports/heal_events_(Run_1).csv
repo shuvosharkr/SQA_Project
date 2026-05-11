@@ -1,0 +1,14 @@
+element,failed_locator,healed_locator,status,heal_time_s
+username_field,id='username',id='user-name',REJECTED_SEMANTIC,4.87
+username_field,id='username',N/A,FAILED,0.0
+login_button,id='login-btn',N/A,FAILED,0.0
+username_field,id='username',N/A,FAILED,0.0
+sort_dropdown,id='sort_select',id='react-burger-menu-btn',REJECTED_SEMANTIC,3.47
+sort_dropdown,id='sort_select',id='react-burger-menu-btn',REJECTED_SEMANTIC,3.06
+sort_dropdown,id='sort_select',id='react-burger-menu-btn',REJECTED_SEMANTIC,2.95
+sort_dropdown,id='sort_select',id='react-burger-menu-btn',REJECTED_SEMANTIC,3.26
+add_to_cart_backpack,css selector='.add-to-cart-btn',id='add-to-cart-sauce-labs-backpack',REJECTED_SEMANTIC,12.71
+cart_link,css selector='.cart-icon',id='react-burger-menu-btn',REJECTED_SEMANTIC,5.33
+checkout_button,id='checkout-btn',id='checkout',HEALED,3.11
+checkout_first_name,id='first_name',id='first-name',REJECTED_SEMANTIC,3.17
+checkout_finish,id='finish_btn',id='finish',HEALED,2.94

@@ -1,0 +1,50 @@
+test_name,status,duration_s,error,timestamp
+TC01_Valid_Login_With_Broken_Locators,PASSED,37.46,,2026-05-10T01:29:40.208524
+TC02_Invalid_Credentials_Error_Message,PASSED,32.2,,2026-05-10T01:30:12.407497
+TC03_Empty_Fields_Validation_Error,PASSED,11.28,,2026-05-10T01:30:23.682915
+TC08_Locked_Out_User_Error,FAILED,32.1,"Expected locked-out message, got: Epic sadface: Username is required",2026-05-10T01:30:55.785172
+TC09_Login_Page_Title,PASSED,0.06,,2026-05-10T01:30:55.848645
+TC10_Login_Page_URL,PASSED,0.05,,2026-05-10T01:30:55.896182
+TC11_Login_Fields_Visible_On_Load,PASSED,0.06,,2026-05-10T01:30:55.951424
+TC12_Inventory_Page_Shows_Six_Products,PASSED,2.0,,2026-05-10T01:31:01.747723
+TC13_Sort_Products_Name_A_To_Z,PASSED,11.73,,2026-05-10T01:31:14.117697
+TC14_Sort_Products_Name_Z_To_A,PASSED,12.13,,2026-05-10T01:31:26.876062
+TC15_Sort_Products_Price_Low_To_High,PASSED,11.94,,2026-05-10T01:31:39.451603
+TC16_Sort_Products_Price_High_To_Low,PASSED,11.66,,2026-05-10T01:31:51.706273
+TC17_Product_Detail_Page_Navigation,PASSED,1.23,,2026-05-10T01:31:53.575491
+TC04_Add_To_Cart_With_Broken_Locator,FAILED,22.51,"Message: 
+Stacktrace:
+#0 0x5ada6a2748aa <unknown>
+#1 0x5ada69c6f8a9 <unknown>
+#2 0x5ada69cc3e76 <unknown>
+#3 0x5ada69cc40b1 <unknown>
+#4 0x5ada69d0eda4 <unknown>
+#5 0x5ada69d0bf40 <unknown>
+#6 0x5ada69cb74cf <unknown>
+#7 0x5ada69cb8291 <unknown>
+#8 0x5ada6a23a76b <unknown>
+#9 0x5ada6a23d67d <unknown>
+#10 0x5ada6a2276c8 <unknown>
+#11 0x5ada6a23e210 <unknown>
+#12 0x5ada6a20e170 <unknown>
+#13 0x5ada6a2617b8 <unknown>
+#14 0x5ada6a261955 <unknown>
+#15 0x5ada6a27330e <unknown>
+#16 0x78771909caa4 <unknown>
+#17 0x787719129c3c <unknown>
+",2026-05-10T01:32:16.664536
+TC05_Navigate_Cart_With_Broken_Locator,FAILED,20.28,"Message: 
+",2026-05-10T01:32:37.586349
+TC06_Remove_Item_From_Cart,PASSED,2.05,,2026-05-10T01:32:40.264029
+TC07_Cart_Badge_Count_Multiple_Items,PASSED,2.08,,2026-05-10T01:32:42.957440
+TC18_Cart_Persists_After_Refresh,PASSED,1.93,,2026-05-10T01:32:45.505378
+TC19_Continue_Shopping_Returns_To_Inventory,PASSED,1.45,,2026-05-10T01:32:47.630143
+TC20_Checkout_Button_Broken_Locator,PASSED,12.07,,2026-05-10T01:33:00.311594
+TC21_Empty_Cart_No_Badge,PASSED,1.8,,2026-05-10T01:33:02.712691
+TC22_Checkout_Info_Form_Broken_Locators,FAILED,52.06,"Message: 
+",2026-05-10T01:33:55.394464
+TC23_Checkout_Missing_First_Name_Error,PASSED,1.59,,2026-05-10T01:33:57.618635
+TC24_Checkout_Missing_Last_Name_Error,PASSED,1.44,,2026-05-10T01:33:59.671205
+TC25_Checkout_Missing_Zip_Error,PASSED,1.78,,2026-05-10T01:34:02.095908
+TC26_Checkout_Overview_Correct_Item,PASSED,1.59,,2026-05-10T01:34:04.303266
+TC27_Complete_Purchase_Confirmation,PASSED,12.57,,2026-05-10T01:34:17.504903

@@ -1,0 +1,30 @@
+test_name,status,duration_s,error,timestamp
+TC01_Valid_Login_With_Broken_Locators,PASSED,37.62,,2026-05-10T01:13:13.738812
+TC02_Invalid_Credentials_Error_Message,PASSED,32.24,,2026-05-10T01:13:45.975911
+TC03_Empty_Fields_Validation_Error,PASSED,11.28,,2026-05-10T01:13:57.254718
+TC08_Locked_Out_User_Error,FAILED,32.07,"Expected locked-out message, got: Epic sadface: Username is required",2026-05-10T01:14:29.329087
+TC09_Login_Page_Title,PASSED,0.05,,2026-05-10T01:14:29.383273
+TC10_Login_Page_URL,PASSED,0.06,,2026-05-10T01:14:29.439663
+TC11_Login_Fields_Visible_On_Load,PASSED,0.08,,2026-05-10T01:14:29.515724
+TC12_Inventory_Page_Shows_Six_Products,PASSED,1.66,,2026-05-10T01:14:31.865060
+TC13_Sort_Products_Name_A_To_Z,PASSED,12.08,,2026-05-10T01:14:44.549178
+TC14_Sort_Products_Name_Z_To_A,PASSED,12.31,,2026-05-10T01:14:57.489567
+TC15_Sort_Products_Price_Low_To_High,PASSED,11.85,,2026-05-10T01:15:09.969780
+TC16_Sort_Products_Price_High_To_Low,PASSED,12.15,,2026-05-10T01:15:22.757848
+TC17_Product_Detail_Page_Navigation,PASSED,1.78,,2026-05-10T01:15:25.191976
+TC04_Add_To_Cart_With_Broken_Locator,PASSED,12.03,,2026-05-10T01:15:37.830592
+TC05_Navigate_Cart_With_Broken_Locator,FAILED,20.41,"Message: 
+",2026-05-10T01:15:58.874537
+TC06_Remove_Item_From_Cart,PASSED,1.71,,2026-05-10T01:16:01.176741
+TC07_Cart_Badge_Count_Multiple_Items,PASSED,2.14,,2026-05-10T01:16:03.885422
+TC18_Cart_Persists_After_Refresh,PASSED,1.84,,2026-05-10T01:16:06.358879
+TC19_Continue_Shopping_Returns_To_Inventory,PASSED,1.15,,2026-05-10T01:16:08.094269
+TC20_Checkout_Button_Broken_Locator,FAILED,11.57,Self-healing failed for element 'checkout_button',2026-05-10T01:16:20.278943
+TC21_Empty_Cart_No_Badge,PASSED,1.11,,2026-05-10T01:16:21.997510
+TC22_Checkout_Info_Form_Broken_Locators,FAILED,51.88,"Message: 
+",2026-05-10T01:17:14.552644
+TC23_Checkout_Missing_First_Name_Error,PASSED,1.78,,2026-05-10T01:17:16.923470
+TC24_Checkout_Missing_Last_Name_Error,PASSED,1.77,,2026-05-10T01:17:19.302770
+TC25_Checkout_Missing_Zip_Error,PASSED,1.93,,2026-05-10T01:17:21.821079
+TC26_Checkout_Overview_Correct_Item,PASSED,1.39,,2026-05-10T01:17:23.824928
+TC27_Complete_Purchase_Confirmation,FAILED,11.87,Self-healing failed for element 'checkout_finish',2026-05-10T01:17:36.334054

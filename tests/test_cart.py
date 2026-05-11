@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 class CartTest(BaseTest):
 
-    def run_all(self, reporter):
+    def run_all(self, reporter, qwen=None):
         """Run each cart test in its own fresh browser session."""
         tests = [
             ("TC04_Add_To_Cart_With_Broken_Locator",   self._tc04_add_to_cart),
@@ -40,7 +40,7 @@ class CartTest(BaseTest):
             ("TC21_Empty_Cart_No_Badge",               self._tc21_empty_cart_no_badge),
         ]
         for name, fn in tests:
-            self.setup(reporter)
+            self.setup(reporter, qwen)
             try:
                 self.run_test(name, fn)
             finally:

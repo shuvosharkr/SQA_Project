@@ -57,6 +57,51 @@ class SelfHealer:
             )
             return self._heal(locator, element_name, element_description)
 
+    def _is_semantic_match(self, element, element_description: str, original_tag: str):
+        """
+        Validate that healed element semantically matches what we expected.
+        
+        Examples:
+        - "sort dropdown" → healed element must be <select> or role=listbox
+        - "login button" → healed element must be <button> or <input type=submit>
+        - "cart link" → healed element must be <a> tag
+        """
+        desc_lower = element_description.lower()
+        tag_name = element.tag_name.lower()
+        element_type = element.get_attribute("type") or ""
+        
+        # Rule 1: Sort/Dropdown elements must be <select>
+        if any(k in desc_lower for k in ("sort", "dropdown", "select")):
+            if tag_name not in ("select",):
+                logger.warning(f"    ⚠️  Expected <select>, got <{tag_name}>")
+                return False
+        
+        # Rule 2: Elements described explicitly as buttons must be <button> or <input>
+        if any(k in desc_lower for k in ("button", "submit", "click")):
+            if tag_name not in ("button", "input"):
+                logger.warning(f"    ⚠️  Expected button/input, got <{tag_name}>")
+                return False
+
+        # Rule 3: Links must be <a> tags; cart links must href to /cart
+        if "link" in desc_lower:
+            if tag_name != "a":
+                logger.warning(f"    ⚠️  Expected <a>, got <{tag_name}>")
+                return False
+            if "cart" in desc_lower:
+                href = (element.get_attribute("href") or "").lower()
+                elem_class = (element.get_attribute("class") or "").lower()
+                if "cart" not in href and "cart" not in elem_class:
+                    logger.warning(f"    ⚠️  Cart link href/class does not reference cart (href='{href}')")
+                    return False
+
+        # Rule 4: Named input fields must be <input>
+        if any(k in desc_lower for k in ("username", "password", "email", "first name", "last name", "zip", "postal")):
+            if tag_name != "input":
+                logger.warning(f"    ⚠️  Expected <input>, got <{tag_name}>")
+                return False
+        
+        return True
+
     def _heal(self, failed_locator: tuple, element_name: str, element_description: str):
         page_html = self.driver.page_source
         t0 = time.time()
@@ -71,6 +116,47 @@ class SelfHealer:
                 elem = WebDriverWait(self.driver, self.timeout).until(
                     EC.presence_of_element_located((new_by, new_value))
                 )
+                
+                # SEMANTIC VALIDATION: Check if element type matches expected
+                if not self._is_semantic_match(elem, element_description, failed_locator[0]):
+                    logger.warning(
+                        f"  [REJECTED] '{element_name}'  ->  {new_type}='{new_value}'  "
+                        f"(semantic mismatch with '{element_description}')"
+                    )
+                    # Heuristic fallback after rejection
+                    heuristic = self.qwen._heuristic_suggest(page_html, failed_locator, element_description)
+                    if heuristic:
+                        h_type, h_value = heuristic
+                        h_by = BY_MAP.get(h_type.lower(), By.CSS_SELECTOR)
+                        try:
+                            h_elem = WebDriverWait(self.driver, self.timeout).until(
+                                EC.presence_of_element_located((h_by, h_value))
+                            )
+                            if self._is_semantic_match(h_elem, element_description, failed_locator[0]):
+                                elapsed = round(time.time() - t0, 2)
+                                logger.info(
+                                    f"  [HEALED] '{element_name}'  ->  {h_type}='{h_value}'  "
+                                    f"(heuristic fallback, heal time: {elapsed}s)"
+                                )
+                                self.heal_log.append({
+                                    "element":         element_name,
+                                    "failed_locator":  f"{failed_locator[0]}='{failed_locator[1]}'",
+                                    "healed_locator":  f"{h_type}='{h_value}'",
+                                    "status":          "HEALED",
+                                    "heal_time_s":     elapsed,
+                                })
+                                return h_elem, True, heuristic
+                        except (NoSuchElementException, TimeoutException):
+                            pass
+                    self.heal_log.append({
+                        "element":         element_name,
+                        "failed_locator":  f"{failed_locator[0]}='{failed_locator[1]}'",
+                        "healed_locator":  f"{new_type}='{new_value}'",
+                        "status":          "REJECTED_SEMANTIC",
+                        "heal_time_s":     elapsed,
+                    })
+                    return None, False, None
+                
                 logger.info(
                     f"  [HEALED] '{element_name}'  ->  {new_type}='{new_value}'  "
                     f"(heal time: {elapsed}s)"
